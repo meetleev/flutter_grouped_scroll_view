@@ -1,14 +1,13 @@
 name: grouped_scroll_view
-description: Provide a List, a grouper, and let it display it as a ListView, a GridView or anything else. Supports checkbox or radio in a scrollView.
+description: A Flutter grouped ListView and GridView with sticky headers, section footers, and built-in checkbox or radio multi-select support.
 version: 0.3.0
-homepage: https://github.com/meetleev
 repository: https://github.com/meetleev/flutter_grouped_scroll_view
 issue_tracker: https://github.com/meetleev/flutter_grouped_scroll_view/issues
 topics:
-  - grouped
-  - list
+  - listview
   - gridview
-  - toggle
+  - sticky-header
+  - grouped-list
   - checkbox
 environment:
   sdk: ^3.4.0
