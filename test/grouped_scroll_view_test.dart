@@ -503,8 +503,8 @@ void main() {
             data: const [_TestItem('First', 1)],
             toggleEnabled: true,
             toggleController: controller,
-            itemBuilder: (context, item) => SizedBox(
-              height: 48,
+            itemBuilder: (context, item) => ConstrainedBox(
+              constraints: const BoxConstraints.expand(height: 48),
               child: Text(item.name),
             ),
             itemSelectedBuilder: (context, item) => const ColoredBox(
@@ -520,6 +520,84 @@ void main() {
           tester.getSize(find.byKey(const ValueKey('selected_overlay')));
       expect(overlaySize, stackSize);
       expect(overlaySize, const Size(800.0, 48.0));
+    });
+
+    testWidgets('stacked mode matches fixed-size item inside larger grid cell',
+        (tester) async {
+      final controller = GroupedToggleController(
+        selectedIndexes: const [0],
+      );
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          GroupedScrollViewWithToggle<_TestItem, int>.grid(
+            data: const [_TestItem('Item', 1)],
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              childAspectRatio: 2 / 1,
+            ),
+            toggleEnabled: true,
+            toggleController: controller,
+            itemBuilder: (context, item) => SizedBox(
+              key: const ValueKey('normal_box'),
+              width: 100,
+              height: 50,
+              child: Text(item.name),
+            ),
+            itemSelectedBuilder: (context, item) => const ColoredBox(
+              key: ValueKey('selected_overlay'),
+              color: Color(0x5500FF00),
+            ),
+          ),
+        ),
+      );
+
+      final normalRect =
+          tester.getRect(find.byKey(const ValueKey('normal_box')));
+      final overlayRect =
+          tester.getRect(find.byKey(const ValueKey('selected_overlay')));
+      expect(overlayRect.size, const Size(100.0, 50.0));
+      expect(overlayRect, normalRect);
+    });
+
+    testWidgets(
+        'stacked mode matches narrow list item and keeps full row tappable',
+        (tester) async {
+      final controller = GroupedToggleController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          GroupedScrollViewWithToggle<_TestItem, int>.list(
+            data: const [_TestItem('Narrow', 1)],
+            toggleEnabled: true,
+            toggleController: controller,
+            itemBuilder: (context, item) => SizedBox(
+              key: const ValueKey('normal_box'),
+              width: 120,
+              height: 48,
+              child: Text(item.name),
+            ),
+            itemSelectedBuilder: (context, item) => const ColoredBox(
+              key: ValueKey('selected_overlay'),
+              color: Color(0x5500FF00),
+            ),
+          ),
+        ),
+      );
+
+      // Tap empty space in the same full-width row.
+      await tester.tapAt(const Offset(700, 24));
+      await tester.pump();
+      expect(controller.selectedIndexes, equals({0}));
+
+      final normalRect =
+          tester.getRect(find.byKey(const ValueKey('normal_box')));
+      final overlayRect =
+          tester.getRect(find.byKey(const ValueKey('selected_overlay')));
+      expect(overlayRect.size, const Size(120.0, 48.0));
+      expect(overlayRect, normalRect);
     });
   });
 

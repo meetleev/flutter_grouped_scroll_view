@@ -1,11 +1,11 @@
-## 0.3.0
+## 0.3.1
 * Raised minimum SDK constraints to Dart >=3.4.0 and Flutter >=3.22.0.
 * Added `padding` and `indexedItemBuilder` to `GroupedScrollView` and `GroupedScrollViewWithToggle`.
 * Fixed duplicate `key` issue when passing a `key` to `GroupedScrollView` in grouped mode.
 * Fixed `GroupedScrollViewWithToggle.didUpdateWidget` controller lifecycle when switching between internal and external `toggleController`.
 * Added `GroupedToggleController.clear()`, fixed `radioSelected` when multiple indexes are initially selected, and made `GroupedScrollViewOptions` a `const` constructor.
 * Avoided mutating `data` in place when `itemsSorter` is set in non-grouped mode, and ensured `headerBuilder` / `footerBuilder` still render when `data` is empty in grouped mode.
-* Improved toggle layout and scrolling performance (`Positioned.fill` in stacked mode, O(1) item index lookup, and avoiding gesture interception when `toggleEnabled` is `false`).
+* Improved toggle layout and scrolling performance (`Align` + `Positioned.fill` in stacked mode, O(1) item index lookup, and avoiding gesture interception when `toggleEnabled` is `false`).
 * Replaced `package:flutter/material.dart` and `package:flutter/cupertino.dart` imports in `lib/` with `package:flutter/widgets.dart` and resolved static analysis warnings for Flutter 3.41+.
 
 ## 0.2.4

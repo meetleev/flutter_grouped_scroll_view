@@ -54,6 +54,9 @@ class _ToggleContainerState extends State<ToggleContainer> {
 
   Widget _buildStateContainer() {
     return GestureDetector(
+      behavior: widget.toggleEnabled
+          ? HitTestBehavior.opaque
+          : HitTestBehavior.deferToChild,
       onTap: widget.toggleEnabled ? _onSelected : null,
       child: AbsorbPointer(
         absorbing: widget.toggleEnabled && _toggleStyle.absorbChildPointer,
@@ -78,27 +81,33 @@ class _ToggleContainerState extends State<ToggleContainer> {
 
   Widget _buildStacked() {
     return GestureDetector(
+      behavior: widget.toggleEnabled
+          ? HitTestBehavior.opaque
+          : HitTestBehavior.deferToChild,
       onTap: widget.toggleEnabled ? _onSelected : null,
       child: AbsorbPointer(
         absorbing: widget.toggleEnabled && _toggleStyle.absorbChildPointer,
-        child: Stack(
+        child: Align(
           alignment: _toggleStyle.toggleAlignment,
-          children: [
-            widget.normal,
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (BuildContext __, Widget? _) {
-                  _isSelected =
-                      widget.controller.selectedIndexes.contains(widget.index);
-                  return _Toggle(
-                    isChecked: _isSelected,
-                    selected: widget.selected,
-                  );
-                },
+          child: Stack(
+            alignment: _toggleStyle.toggleAlignment,
+            children: [
+              widget.normal,
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (BuildContext __, Widget? _) {
+                    _isSelected = widget.controller.selectedIndexes
+                        .contains(widget.index);
+                    return _Toggle(
+                      isChecked: _isSelected,
+                      selected: widget.selected,
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
