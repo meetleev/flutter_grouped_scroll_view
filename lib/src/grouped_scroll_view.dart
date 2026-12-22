@@ -1,6 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 import 'dart:math' as math;
 
@@ -11,6 +11,8 @@ int kDefaultSemanticIndexCallback(Widget _, int localIndex) => localIndex;
 typedef HeaderBuilder = Widget Function(BuildContext context);
 typedef FooterBuilder = Widget Function(BuildContext context);
 typedef ItemBuilder<T> = Widget Function(BuildContext context, T item);
+typedef IndexedItemBuilder<T> = Widget Function(
+    BuildContext context, T item, int index);
 typedef ItemAtIndex<T> = void Function(int index, int total, int groupedIndex);
 
 @immutable
@@ -28,7 +30,14 @@ class GroupedScrollView<T, H> extends StatelessWidget {
   final Comparator<T>? itemsSorter;
 
   /// itemBuilder
-  final ItemBuilder<T> itemBuilder;
+  final ItemBuilder<T>? itemBuilder;
+
+  /// Builds each item with its index within the current group
+  /// (or the overall list index when [groupedOptions] is null).
+  final IndexedItemBuilder<T>? indexedItemBuilder;
+
+  /// The amount of space by which to inset the scroll view's children.
+  final EdgeInsetsGeometry? padding;
 
   /// ItemAtIndex
   final ItemAtIndex? itemAtIndex;
@@ -110,7 +119,9 @@ class GroupedScrollView<T, H> extends StatelessWidget {
     required this.data,
     this.headerBuilder,
     this.footerBuilder,
-    required this.itemBuilder,
+    this.itemBuilder,
+    this.indexedItemBuilder,
+    this.padding,
     this.itemAtIndex,
     this.itemsSorter,
 
@@ -147,12 +158,21 @@ class GroupedScrollView<T, H> extends StatelessWidget {
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
     this.restorationId,
     this.clipBehavior = Clip.hardEdge,
-  });
+  })  : assert(
+          itemBuilder != null || indexedItemBuilder != null,
+          'Either itemBuilder or indexedItemBuilder must be provided.',
+        ),
+        assert(
+          itemBuilder == null || indexedItemBuilder == null,
+          'Cannot provide both itemBuilder and indexedItemBuilder.',
+        );
 
   const GroupedScrollView.grid({
     super.key,
     required this.data,
-    required this.itemBuilder,
+    this.itemBuilder,
+    this.indexedItemBuilder,
+    this.padding,
     required this.gridDelegate,
     this.headerBuilder,
     this.footerBuilder,
@@ -186,12 +206,22 @@ class GroupedScrollView<T, H> extends StatelessWidget {
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
     this.restorationId,
     this.clipBehavior = Clip.hardEdge,
-  }) : separatorBuilder = null;
+  })  : separatorBuilder = null,
+        assert(
+          itemBuilder != null || indexedItemBuilder != null,
+          'Either itemBuilder or indexedItemBuilder must be provided.',
+        ),
+        assert(
+          itemBuilder == null || indexedItemBuilder == null,
+          'Cannot provide both itemBuilder and indexedItemBuilder.',
+        );
 
   const GroupedScrollView.list({
     super.key,
     required this.data,
-    required this.itemBuilder,
+    this.itemBuilder,
+    this.indexedItemBuilder,
+    this.padding,
     this.headerBuilder,
     this.footerBuilder,
     this.itemsSorter,
@@ -225,12 +255,22 @@ class GroupedScrollView<T, H> extends StatelessWidget {
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
     this.restorationId,
     this.clipBehavior = Clip.hardEdge,
-  }) : gridDelegate = null;
+  })  : gridDelegate = null,
+        assert(
+          itemBuilder != null || indexedItemBuilder != null,
+          'Either itemBuilder or indexedItemBuilder must be provided.',
+        ),
+        assert(
+          itemBuilder == null || indexedItemBuilder == null,
+          'Cannot provide both itemBuilder and indexedItemBuilder.',
+        );
 
   @override
   Widget build(BuildContext context) {
+    final List<Widget> slivers = null != groupedOptions
+        ? _buildGroupMode(context)
+        : _buildNormalMode(context);
     return CustomScrollView(
-      key: key,
       scrollDirection: scrollDirection,
       reverse: reverse,
       controller: scrollController,
@@ -240,31 +280,36 @@ class GroupedScrollView<T, H> extends StatelessWidget {
       shrinkWrap: shrinkWrap,
       center: center,
       anchor: anchor,
+      // ignore: deprecated_member_use
       cacheExtent: cacheExtent,
       semanticChildCount: semanticChildCount,
       dragStartBehavior: dragStartBehavior,
       keyboardDismissBehavior: keyboardDismissBehavior,
       restorationId: restorationId,
       clipBehavior: clipBehavior,
-      slivers: null != groupedOptions
-          ? _buildGroupMode(context)
-          : _buildNormalMode(context),
+      slivers: padding != null
+          ? [
+              SliverPadding(
+                padding: padding!,
+                sliver: MultiSliver(children: slivers),
+              ),
+            ]
+          : slivers,
     );
   }
 
   List<Widget> _buildNormalMode(BuildContext context) {
-    if (itemsSorter != null) {
-      data.sort(itemsSorter);
-    }
+    final List<T> items =
+        itemsSorter != null ? (List<T>.of(data)..sort(itemsSorter)) : data;
     List<Widget> section = [];
     if (null != headerBuilder) {
       section.add(SliverToBoxAdapter(child: headerBuilder!(context)));
     }
     section.add(null != gridDelegate
         ? SliverGrid(
-            delegate: _buildSliverChildDelegate(data, 0),
+            delegate: _buildSliverChildDelegate(items, 0),
             gridDelegate: gridDelegate!)
-        : SliverList(delegate: _buildSliverChildDelegate(data, 0)));
+        : SliverList(delegate: _buildSliverChildDelegate(items, 0)));
     if (null != footerBuilder) {
       section.add(SliverToBoxAdapter(
         child: footerBuilder!(context),
@@ -276,6 +321,9 @@ class GroupedScrollView<T, H> extends StatelessWidget {
   List<Widget> _buildGroupMode(BuildContext context) {
     final options = groupedOptions!;
     List<Widget> slivers = [];
+    if (null != headerBuilder) {
+      slivers.add(SliverToBoxAdapter(child: headerBuilder!(context)));
+    }
     Map<H, List<T>> groupItems = groupBy(data, options.itemGrouper);
     List<H> keys = groupItems.keys.toList();
     if (options.stickyHeaderSorter != null) {
@@ -289,7 +337,6 @@ class GroupedScrollView<T, H> extends StatelessWidget {
         items.sort(itemsSorter);
       }
       List<Widget> section = [];
-      if (0 == i && null != headerBuilder) section.add(headerBuilder!(context));
       section.add(SliverPinnedHeader(
         child: options.stickyHeaderBuilder(context, header, i),
       ));
@@ -301,11 +348,10 @@ class GroupedScrollView<T, H> extends StatelessWidget {
       if (options.sectionFooterBuilder != null) {
         section.add(options.sectionFooterBuilder!(context, header, i));
       }
-      if (groups - 1 == i && null != footerBuilder) {
-        section.add(footerBuilder!(context));
-      }
-      slivers.add(
-          MultiSliver(key: key, pushPinnedChildren: true, children: section));
+      slivers.add(MultiSliver(pushPinnedChildren: true, children: section));
+    }
+    if (null != footerBuilder) {
+      slivers.add(SliverToBoxAdapter(child: footerBuilder!(context)));
     }
     return slivers;
   }
@@ -335,6 +381,13 @@ class GroupedScrollView<T, H> extends StatelessWidget {
     return null == gridDelegate && null != separatorBuilder;
   }
 
+  Widget _buildItem(BuildContext context, T item, int index) {
+    if (indexedItemBuilder != null) {
+      return indexedItemBuilder!(context, item, index);
+    }
+    return itemBuilder!(context, item);
+  }
+
   Widget _sliverChildBuilder(
       BuildContext context, int index, List<T> items, int groupedIndex) {
     if (_isHasListSeparatorBuilder()) {
@@ -343,11 +396,11 @@ class GroupedScrollView<T, H> extends StatelessWidget {
         if (null != itemAtIndex) {
           itemAtIndex!(itemIndex, items.length, groupedIndex);
         }
-        return itemBuilder(context, items[itemIndex]);
+        return _buildItem(context, items[itemIndex], itemIndex);
       }
       return separatorBuilder!(context, itemIndex);
     }
     if (null != itemAtIndex) itemAtIndex!(index, items.length, groupedIndex);
-    return itemBuilder(context, items[index]);
+    return _buildItem(context, items[index], index);
   }
 }

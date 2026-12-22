@@ -19,7 +19,19 @@ class GroupedScrollViewWithToggle<T, H> extends StatefulWidget {
   final Comparator<T>? itemsSorter;
 
   /// itemBuilder
-  final Widget Function(BuildContext context, T item) itemBuilder;
+  final ItemBuilder<T>? itemBuilder;
+
+  /// Builds each item with its index within the current group
+  /// (or the overall list index when [groupedOptions] is null).
+  ///
+  /// Note: [GroupedToggleController.selectedIndexes],
+  /// [GroupedToggleController.onToggleChanged], and
+  /// [GroupedToggleController.onTogglePressed] use the item's index in [data]
+  /// rather than the per-group index passed to this builder.
+  final IndexedItemBuilder<T>? indexedItemBuilder;
+
+  /// The amount of space by which to inset the scroll view's children.
+  final EdgeInsetsGeometry? padding;
 
   /// The builder to use on this toggle when the toggle is on.
   final Widget Function(BuildContext context, T item)? itemSelectedBuilder;
@@ -110,7 +122,9 @@ class GroupedScrollViewWithToggle<T, H> extends StatefulWidget {
       required this.data,
       this.headerBuilder,
       this.footerBuilder,
-      required this.itemBuilder,
+      this.itemBuilder,
+      this.indexedItemBuilder,
+      this.padding,
       this.itemsSorter,
 
       /// grid
@@ -151,12 +165,22 @@ class GroupedScrollViewWithToggle<T, H> extends StatefulWidget {
       this.toggleController,
       this.toggleEnabled = false,
       this.toggleSelectable,
-      this.itemSelectedBuilder});
+      this.itemSelectedBuilder})
+      : assert(
+          itemBuilder != null || indexedItemBuilder != null,
+          'Either itemBuilder or indexedItemBuilder must be provided.',
+        ),
+        assert(
+          itemBuilder == null || indexedItemBuilder == null,
+          'Cannot provide both itemBuilder and indexedItemBuilder.',
+        );
 
   const GroupedScrollViewWithToggle.grid({
     super.key,
     required this.data,
-    required this.itemBuilder,
+    this.itemBuilder,
+    this.indexedItemBuilder,
+    this.padding,
     required this.gridDelegate,
     this.headerBuilder,
     this.footerBuilder,
@@ -195,12 +219,22 @@ class GroupedScrollViewWithToggle<T, H> extends StatefulWidget {
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
     this.restorationId,
     this.clipBehavior = Clip.hardEdge,
-  }) : separatorBuilder = null;
+  })  : separatorBuilder = null,
+        assert(
+          itemBuilder != null || indexedItemBuilder != null,
+          'Either itemBuilder or indexedItemBuilder must be provided.',
+        ),
+        assert(
+          itemBuilder == null || indexedItemBuilder == null,
+          'Cannot provide both itemBuilder and indexedItemBuilder.',
+        );
 
   const GroupedScrollViewWithToggle.list({
     super.key,
     required this.data,
-    required this.itemBuilder,
+    this.itemBuilder,
+    this.indexedItemBuilder,
+    this.padding,
     this.headerBuilder,
     this.footerBuilder,
     this.itemsSorter,
@@ -239,16 +273,25 @@ class GroupedScrollViewWithToggle<T, H> extends StatefulWidget {
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
     this.restorationId,
     this.clipBehavior = Clip.hardEdge,
-  }) : gridDelegate = null;
+  })  : gridDelegate = null,
+        assert(
+          itemBuilder != null || indexedItemBuilder != null,
+          'Either itemBuilder or indexedItemBuilder must be provided.',
+        ),
+        assert(
+          itemBuilder == null || indexedItemBuilder == null,
+          'Cannot provide both itemBuilder and indexedItemBuilder.',
+        );
 
   @override
-  State<GroupedScrollViewWithToggle> createState() =>
+  State<GroupedScrollViewWithToggle<T, H>> createState() =>
       _GroupedToggleScrollViewState<T, H>();
 }
 
 class _GroupedToggleScrollViewState<T, H>
     extends State<GroupedScrollViewWithToggle<T, H>> {
   GroupedToggleController? _defaultController;
+  final Map<T, int> _itemIndexMap = {};
 
   GroupedToggleController get _controller =>
       widget.toggleController ?? _defaultController!;
@@ -263,9 +306,14 @@ class _GroupedToggleScrollViewState<T, H>
 
   @override
   Widget build(BuildContext context) {
+    _itemIndexMap.clear();
+    for (var i = 0; i < widget.data.length; i++) {
+      _itemIndexMap.putIfAbsent(widget.data[i], () => i);
+    }
     return GroupedScrollView<T, H>(
       data: widget.data,
-      itemBuilder: (BuildContext c, T item) => _itemBuilder(c, item),
+      indexedItemBuilder: _itemBuilder,
+      padding: widget.padding,
       headerBuilder: widget.headerBuilder,
       footerBuilder: widget.footerBuilder,
       itemsSorter: widget.itemsSorter,
@@ -300,34 +348,30 @@ class _GroupedToggleScrollViewState<T, H>
     );
   }
 
-  Widget _itemBuilder(BuildContext context, T item) {
+  Widget _itemBuilder(BuildContext context, T item, int index) {
+    final Widget normal = widget.indexedItemBuilder != null
+        ? widget.indexedItemBuilder!(context, item, index)
+        : widget.itemBuilder!(context, item);
     return ToggleContainer(
         toggleEnabled: widget.toggleEnabled,
         controller: _controller,
-        normal: widget.itemBuilder(context, item),
+        normal: normal,
         selected: widget.itemSelectedBuilder?.call(context, item),
-        index: widget.data.indexOf(item),
+        index: _itemIndexMap[item] ?? -1,
         selectable: widget.toggleSelectable?.call(item));
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-  }
-
-  @override
   void didUpdateWidget(GroupedScrollViewWithToggle<T, H> oldWidget) {
+    super.didUpdateWidget(oldWidget);
     if (widget.toggleController != oldWidget.toggleController) {
-      if (null != oldWidget.toggleController) {
+      if (widget.toggleController == null) {
+        _defaultController ??= GroupedToggleController();
+      } else {
         _defaultController?.dispose();
         _defaultController = null;
-      } else {
-        if (null == widget.toggleController) {
-          _defaultController = GroupedToggleController();
-        }
       }
     }
-    super.didUpdateWidget(oldWidget);
   }
 
   @override

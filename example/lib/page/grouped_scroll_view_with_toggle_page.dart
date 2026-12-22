@@ -86,7 +86,7 @@ class _GroupedScrollViewWithToggleTestPageState
           IconButton(
               onPressed: () {
                 if (_toggleEnabled) {
-                  _toggleController!.selectedIndexes.clear();
+                  _toggleController!.clear();
                 }
                 _toggleEnabled = !_toggleEnabled;
                 setState(() {});

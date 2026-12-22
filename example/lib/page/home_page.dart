@@ -166,7 +166,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  _buildExampleElementWidget(String name, Function() onClicked) {
+  Widget _buildExampleElementWidget(String name, Function() onClicked) {
     return InkWell(
       onTap: onClicked,
       child: Column(

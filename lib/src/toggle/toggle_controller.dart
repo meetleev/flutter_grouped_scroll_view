@@ -27,10 +27,10 @@ class GroupedToggleController extends ChangeNotifier {
 
   /// selected index on only single type
   void radioSelected(int index) {
-    int first = _selectedIndexes.isNotEmpty ? _selectedIndexes.first : -1;
-    if (index != first) {
-      _selectedIndexes.clear();
-      _selectedIndexes.add(index);
+    if (_selectedIndexes.length != 1 || _selectedIndexes.first != index) {
+      _selectedIndexes
+        ..clear()
+        ..add(index);
       notifyListeners();
     }
   }
@@ -57,5 +57,12 @@ class GroupedToggleController extends ChangeNotifier {
       _selectedIndexes.remove(index);
       notifyListeners();
     }
+  }
+
+  /// Clears all selected indexes and notifies listeners if any were selected.
+  void clear() {
+    if (_selectedIndexes.isEmpty) return;
+    _selectedIndexes.clear();
+    notifyListeners();
   }
 }

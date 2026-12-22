@@ -32,6 +32,7 @@ dependencies:
 
 ## Features
 * Support stickyHeader、customGrouper、 customHeader、customFooter
+* Support `padding` and `indexedItemBuilder` (per-group index in grouped mode, overall index otherwise)
 * Support **checkbox** or **radio** in a scrollView
 
 ## Usage
@@ -173,22 +174,38 @@ GroupedScrollView.grid(
           )
 ```
 ## Additional information
+* Use `padding` and `indexedItemBuilder` when you need inner scroll padding or item indices:
+``` dart
+GroupedScrollView.list(
+    padding: const EdgeInsets.all(8),
+    data: items,
+    indexedItemBuilder: (BuildContext context, T item, int index) {
+      // index is the per-group index when groupedOptions is provided,
+      // or the overall list index otherwise.
+      return Text('$index: $item');
+    },
+);
+```
 * If the list needs to support checkbox or radio, please set toggleEnabled is true
 ``` dart
 final controller = GroupedToggleController(
-        toggleType: GroupedToggleType.checkbox,
-        onToggleChanged: (int idx, bool selected) {
-          // ...
-        },
-        toggleStyle: GroupedToggleStyle(),
-    );
-GroupedScrollViewWithToggle.grid({
-    data: List<T>,
-    itemBuilder: (BuildContext context, T item) { /*...*/},
-    toggleController: controller,
-    toggleEnabled: true,
+  onToggleChanged: (int idx, bool selected) {
     // ...
-});
+  },
+  toggleStyle: const GroupedToggleStyle(
+    toggleType: GroupedToggleType.checkbox,
+  ),
+);
+GroupedScrollViewWithToggle.grid(
+  data: items,
+  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: 3,
+  ),
+  itemBuilder: (BuildContext context, T item) { /*...*/ },
+  toggleController: controller,
+  toggleEnabled: true,
+  // ...
+);
 
 // dispose
 controller.dispose();

@@ -39,6 +39,7 @@ class _GroupedScrollViewIndexTestPageState
 
   Widget _buildGridView() {
     return GroupedScrollView.grid(
+      padding: const EdgeInsets.all(8),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           mainAxisSpacing: 5,
           crossAxisSpacing: 5,
@@ -64,7 +65,7 @@ class _GroupedScrollViewIndexTestPageState
         _curGroupedIndex = groupedIndex;
         _groupedItemIndex = index;
       },
-      itemBuilder: (BuildContext context, Person item) {
+      indexedItemBuilder: (BuildContext context, Person item, int index) {
         return Container(
           color: Colors.lightGreen,
           child: Stack(
@@ -81,7 +82,7 @@ class _GroupedScrollViewIndexTestPageState
                     child: Column(
                       children: [
                         Text(
-                          'GroupedItemIdx:$_groupedItemIndex',
+                          'GroupedItemIdx:$index',
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 12),
                         ),
