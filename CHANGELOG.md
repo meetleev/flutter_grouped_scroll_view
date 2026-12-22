@@ -1,4 +1,5 @@
 ## 0.3.0
+* Raised minimum SDK constraints to Dart >=3.4.0 and Flutter >=3.22.0.
 * Added `padding` and `indexedItemBuilder` to `GroupedScrollView` and `GroupedScrollViewWithToggle`.
 * Fixed duplicate `key` issue when passing a `key` to `GroupedScrollView` in grouped mode.
 * Fixed `GroupedScrollViewWithToggle.didUpdateWidget` controller lifecycle when switching between internal and external `toggleController`.

@@ -1,4 +1,4 @@
-library grouped_scroll_view;
+library;
 
 export 'src/grouped_scroll_view.dart';
 export 'src/grouped_scroll_view_with_toggle.dart';
